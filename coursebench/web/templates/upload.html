@@ -1,0 +1,281 @@
+{% extends "base.html" %}
+
+{% block title %}CourseBench - Upload Data{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold mb-4">
+            <i class="fas fa-upload mr-2"></i>Upload Data
+        </h1>
+        <p class="text-gray-600">
+            Upload your course catalog and student profile, or generate sample data to get started.
+        </p>
+    </div>
+
+    <div class="grid lg:grid-cols-2 gap-8">
+        <!-- Course Catalog Upload -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">
+                <i class="fas fa-book mr-2"></i>Course Catalog
+            </h2>
+            <p class="text-gray-600 mb-4">
+                Upload a JSON or CSV file containing course information including prerequisites, credits, and time slots.
+            </p>
+            
+            <form id="catalogForm" enctype="multipart/form-data">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Select File
+                    </label>
+                    <input type="file" id="catalogFile" name="file" 
+                           accept=".json,.csv" 
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                </div>
+                <button type="submit" class="w-full bg-blue-500 text-white py-2 px-4 rounded-lg hover:bg-blue-600 transition-colors">
+                    <i class="fas fa-upload mr-2"></i>Upload Catalog
+                </button>
+            </form>
+
+            <div class="mt-4">
+                <button onclick="generateSampleCatalog()" class="w-full bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-magic mr-2"></i>Generate Sample Catalog
+                </button>
+            </div>
+
+            <div id="catalogStatus" class="mt-4 hidden">
+                <div class="p-3 rounded-lg bg-green-100 text-green-800">
+                    <i class="fas fa-check mr-2"></i>
+                    <span id="catalogMessage"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Student Profile Upload -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">
+                <i class="fas fa-user mr-2"></i>Student Profile
+            </h2>
+            <p class="text-gray-600 mb-4">
+                Upload a JSON file containing student information including completed courses and preferences.
+            </p>
+            
+            <form id="profileForm" enctype="multipart/form-data">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Select File
+                    </label>
+                    <input type="file" id="profileFile" name="file" 
+                           accept=".json" 
+                           class="block w-full text-sm text-gray-500 file:mr-4 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100">
+                </div>
+                <button type="submit" class="w-full bg-green-500 text-white py-2 px-4 rounded-lg hover:bg-green-600 transition-colors">
+                    <i class="fas fa-upload mr-2"></i>Upload Profile
+                </button>
+            </form>
+
+            <div class="mt-4">
+                <button onclick="generateSampleProfile()" class="w-full bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 transition-colors">
+                    <i class="fas fa-magic mr-2"></i>Generate Sample Profile
+                </button>
+            </div>
+
+            <div id="profileStatus" class="mt-4 hidden">
+                <div class="p-3 rounded-lg bg-green-100 text-green-800">
+                    <i class="fas fa-check mr-2"></i>
+                    <span id="profileMessage"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Preview -->
+    <div id="dataPreview" class="mt-8 hidden">
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">
+                <i class="fas fa-eye mr-2"></i>Data Preview
+            </h2>
+            <div id="previewContent" class="space-y-4"></div>
+            <div class="mt-6 text-center">
+                <a href="/test" class="bg-purple-500 text-white py-2 px-6 rounded-lg hover:bg-purple-600 transition-colors">
+                    <i class="fas fa-flask mr-2"></i>Start Testing
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- File Format Examples -->
+    <div class="mt-8 bg-gray-100 rounded-lg p-6">
+        <h2 class="text-xl font-semibold mb-4">
+            <i class="fas fa-info-circle mr-2"></i>File Format Examples
+        </h2>
+        <div class="grid md:grid-cols-2 gap-6">
+            <div>
+                <h3 class="font-semibold mb-2">Course Catalog (JSON)</h3>
+                <pre class="bg-gray-800 text-green-400 p-4 rounded text-sm overflow-x-auto"><code>[
+  {
+    "id": "CS101",
+    "name": "Intro to Programming",
+    "dept": "CS",
+    "number": 101,
+    "credits": 3,
+    "timeslot": "MWF-9",
+    "prereqs": []
+  },
+  {
+    "id": "CS201",
+    "name": "Data Structures",
+    "dept": "CS", 
+    "number": 201,
+    "credits": 3,
+    "timeslot": "TR-11",
+    "prereqs": ["CS101"]
+  }
+]</code></pre>
+            </div>
+            <div>
+                <h3 class="font-semibold mb-2">Student Profile (JSON)</h3>
+                <pre class="bg-gray-800 text-green-400 p-4 rounded text-sm overflow-x-auto"><code>{
+  "taken": ["CS101", "MATH101"],
+  "credit_cap": 15,
+  "prefer_times": ["MWF-9", "TR-11"],
+  "avoid_depts": ["PHYS"]
+}</code></pre>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+let uploadedCatalog = null;
+let uploadedProfile = null;
+
+// Course Catalog Upload
+document.getElementById('catalogForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    const file = document.getElementById('catalogFile').files[0];
+    
+    if (!file) {
+        showNotification('Please select a file', 'error');
+        return;
+    }
+    
+    formData.append('file', file);
+    
+    try {
+        const response = await fetch('/api/upload/catalog', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            uploadedCatalog = result.data;
+            document.getElementById('catalogMessage').textContent = result.message;
+            document.getElementById('catalogStatus').classList.remove('hidden');
+            showNotification('Catalog uploaded successfully!', 'success');
+            updatePreview();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        showNotification('Upload failed: ' + error.message, 'error');
+    }
+});
+
+// Student Profile Upload
+document.getElementById('profileForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const formData = new FormData();
+    const file = document.getElementById('profileFile').files[0];
+    
+    if (!file) {
+        showNotification('Please select a file', 'error');
+        return;
+    }
+    
+    formData.append('file', file);
+    
+    try {
+        const response = await fetch('/api/upload/profile', {
+            method: 'POST',
+            body: formData
+        });
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            uploadedProfile = result.data;
+            document.getElementById('profileMessage').textContent = result.message;
+            document.getElementById('profileStatus').classList.remove('hidden');
+            showNotification('Profile uploaded successfully!', 'success');
+            updatePreview();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        showNotification('Upload failed: ' + error.message, 'error');
+    }
+});
+
+// Generate Sample Data
+async function generateSampleCatalog() {
+    try {
+        const response = await fetch('/api/generate/sample');
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            uploadedCatalog = result.catalog;
+            uploadedProfile = result.profile;
+            document.getElementById('catalogMessage').textContent = `Generated ${result.catalog.length} courses`;
+            document.getElementById('profileMessage').textContent = `Generated profile with ${result.profile.taken.length} completed courses`;
+            document.getElementById('catalogStatus').classList.remove('hidden');
+            document.getElementById('profileStatus').classList.remove('hidden');
+            showNotification('Sample data generated successfully!', 'success');
+            updatePreview();
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        showNotification('Generation failed: ' + error.message, 'error');
+    }
+}
+
+async function generateSampleProfile() {
+    // This will be handled by generateSampleCatalog for now
+    generateSampleCatalog();
+}
+
+function updatePreview() {
+    if (uploadedCatalog && uploadedProfile) {
+        document.getElementById('dataPreview').classList.remove('hidden');
+        
+        const previewContent = document.getElementById('previewContent');
+        previewContent.innerHTML = `
+            <div class="grid md:grid-cols-2 gap-4">
+                <div>
+                    <h3 class="font-semibold mb-2">Course Catalog (${uploadedCatalog.length} courses)</h3>
+                    <div class="max-h-40 overflow-y-auto">
+                        ${uploadedCatalog.slice(0, 5).map(course => `
+                            <div class="text-sm p-2 bg-gray-100 rounded mb-1">
+                                <strong>${course.id}</strong>: ${course.name} (${course.credits} credits)
+                            </div>
+                        `).join('')}
+                        ${uploadedCatalog.length > 5 ? `<div class="text-sm text-gray-500">... and ${uploadedCatalog.length - 5} more</div>` : ''}
+                    </div>
+                </div>
+                <div>
+                    <h3 class="font-semibold mb-2">Student Profile</h3>
+                    <div class="text-sm space-y-1">
+                        <div><strong>Completed:</strong> ${uploadedProfile.taken.length} courses</div>
+                        <div><strong>Credit Cap:</strong> ${uploadedProfile.credit_cap}</div>
+                        <div><strong>Preferred Times:</strong> ${uploadedProfile.prefer_times ? uploadedProfile.prefer_times.join(', ') : 'None'}</div>
+                        <div><strong>Avoid Departments:</strong> ${uploadedProfile.avoid_depts ? uploadedProfile.avoid_depts.join(', ') : 'None'}</div>
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,328 @@
+{% extends "base.html" %}
+
+{% block title %}CourseBench - Test Memory Backends{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold mb-4">
+            <i class="fas fa-flask mr-2"></i>Test Memory Backends
+        </h1>
+        <p class="text-gray-600">
+            Compare the performance of different memory backends on course planning tasks.
+        </p>
+    </div>
+
+    <!-- Test Configuration -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold mb-4">
+            <i class="fas fa-cog mr-2"></i>Test Configuration
+        </h2>
+        
+        <div class="grid md:grid-cols-2 gap-6">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Memory Backend
+                </label>
+                <select id="backendSelect" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    <option value="none">None Memory</option>
+                    <option value="vector">Vector Memory (TF-IDF)</option>
+                    <option value="structured">Structured Memory (SQL)</option>
+                    <option value="reflective">Reflective Memory</option>
+                    <option value="solver">Solver (CP-SAT)</option>
+                    <option value="all">All Backends (Compare)</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-2">
+                    Number of Trials
+                </label>
+                <input type="number" id="trialsInput" value="10" min="1" max="50" 
+                       class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+        </div>
+
+        <div class="mt-6">
+            <button onclick="runTest()" id="runTestBtn" class="bg-blue-500 text-white py-2 px-6 rounded-lg hover:bg-blue-600 transition-colors">
+                <i class="fas fa-play mr-2"></i>Run Test
+            </button>
+            <button onclick="loadSampleData()" class="bg-gray-500 text-white py-2 px-6 rounded-lg hover:bg-gray-600 transition-colors ml-4">
+                <i class="fas fa-magic mr-2"></i>Load Sample Data
+            </button>
+        </div>
+    </div>
+
+    <!-- Test Results -->
+    <div id="testResults" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">
+                <i class="fas fa-chart-bar mr-2"></i>Test Results
+            </h2>
+            <div id="resultsContent"></div>
+        </div>
+    </div>
+
+    <!-- Memory Backend Descriptions -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="text-center">
+                <div class="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-times text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">None Memory</h3>
+                <p class="text-sm text-gray-600">
+                    Direct prompt-based planning with no persistent memory. Works only with current context.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="text-center">
+                <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-search text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Vector Memory</h3>
+                <p class="text-sm text-gray-600">
+                    TF-IDF based semantic retrieval. Finds courses based on text similarity and embeddings.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="text-center">
+                <div class="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-database text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Structured Memory</h3>
+                <p class="text-sm text-gray-600">
+                    SQLite database with explicit queries. Clean, reliable constraint checking.
+                </p>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <div class="text-center">
+                <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-brain text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold mb-2">Reflective Memory</h3>
+                <p class="text-sm text-gray-600">
+                    Combines structured + vector memory with self-repair capabilities.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Status -->
+    <div id="dataStatus" class="bg-gray-100 rounded-lg p-4 mb-8">
+        <div class="flex items-center">
+            <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+            <span id="dataStatusText">No data loaded. Please upload data or generate sample data.</span>
+        </div>
+    </div>
+</div>
+
+<script>
+let currentCatalog = null;
+let currentProfile = null;
+
+// Load sample data on page load
+window.addEventListener('load', () => {
+    loadSampleData();
+});
+
+async function loadSampleData() {
+    try {
+        const response = await fetch('/api/generate/sample');
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            currentCatalog = result.catalog;
+            currentProfile = result.profile;
+            updateDataStatus();
+            showNotification('Sample data loaded successfully!', 'success');
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        showNotification('Failed to load sample data: ' + error.message, 'error');
+    }
+}
+
+function updateDataStatus() {
+    const statusElement = document.getElementById('dataStatus');
+    const statusText = document.getElementById('dataStatusText');
+    
+    if (currentCatalog && currentProfile) {
+        statusElement.className = 'bg-green-100 rounded-lg p-4 mb-8';
+        statusText.innerHTML = `
+            <i class="fas fa-check-circle text-green-500 mr-2"></i>
+            Data loaded: ${currentCatalog.length} courses, ${currentProfile.taken.length} completed courses
+        `;
+    } else {
+        statusElement.className = 'bg-red-100 rounded-lg p-4 mb-8';
+        statusText.innerHTML = `
+            <i class="fas fa-exclamation-circle text-red-500 mr-2"></i>
+            No data loaded. Please upload data or generate sample data.
+        `;
+    }
+}
+
+async function runTest() {
+    if (!currentCatalog || !currentProfile) {
+        showNotification('Please load data first', 'error');
+        return;
+    }
+
+    const backend = document.getElementById('backendSelect').value;
+    const trials = parseInt(document.getElementById('trialsInput').value);
+    const runBtn = document.getElementById('runTestBtn');
+    
+    showLoading(runBtn);
+    
+    try {
+        const formData = new FormData();
+        formData.append('catalog', JSON.stringify(currentCatalog));
+        formData.append('profile', JSON.stringify(currentProfile));
+        formData.append('trials', trials);
+        
+        let response;
+        if (backend === 'all') {
+            formData.append('backend', 'all');
+            response = await fetch('/api/test/all', {
+                method: 'POST',
+                body: formData
+            });
+        } else {
+            formData.append('backend', backend);
+            response = await fetch('/api/test/backend', {
+                method: 'POST',
+                body: formData
+            });
+        }
+        
+        const result = await response.json();
+        hideLoading(runBtn, '<i class="fas fa-play mr-2"></i>Run Test');
+        
+        if (result.status === 'success') {
+            displayResults(result);
+            showNotification('Test completed successfully!', 'success');
+        } else {
+            showNotification(result.message, 'error');
+        }
+    } catch (error) {
+        hideLoading(runBtn, '<i class="fas fa-play mr-2"></i>Run Test');
+        showNotification('Test failed: ' + error.message, 'error');
+    }
+}
+
+function displayResults(result) {
+    document.getElementById('testResults').classList.remove('hidden');
+    const resultsContent = document.getElementById('resultsContent');
+    
+    if (result.backends) {
+        // Multiple backends comparison
+        resultsContent.innerHTML = `
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-4">Backend Comparison (${result.trials} trials each)</h3>
+                <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    ${Object.entries(result.backends).map(([name, data]) => `
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h4 class="font-semibold mb-2">${name.toUpperCase()}</h4>
+                            <div class="space-y-1 text-sm">
+                                <div><strong>Validity:</strong> ${(data.summary.validity_rate * 100).toFixed(1)}%</div>
+                                <div><strong>Avg Credits:</strong> ${data.summary.avg_credits.toFixed(1)}</div>
+                                <div><strong>Avg Wasted:</strong> ${data.summary.avg_wasted.toFixed(1)}</div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+            <div class="mt-6">
+                <canvas id="comparisonChart" width="400" height="200"></canvas>
+            </div>
+        `;
+        
+        // Create comparison chart
+        setTimeout(() => {
+            const ctx = document.getElementById('comparisonChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(result.backends),
+                    datasets: [{
+                        label: 'Validity Rate (%)',
+                        data: Object.values(result.backends).map(b => b.summary.validity_rate * 100),
+                        backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#8b5cf6']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+        }, 100);
+    } else {
+        // Single backend results
+        resultsContent.innerHTML = `
+            <div class="mb-6">
+                <h3 class="text-lg font-semibold mb-4">${result.backend.toUpperCase()} Results (${result.trials} trials)</h3>
+                <div class="grid md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-blue-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-blue-600">${(result.summary.validity_rate * 100).toFixed(1)}%</div>
+                        <div class="text-sm text-gray-600">Validity Rate</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-green-600">${result.summary.avg_credits.toFixed(1)}</div>
+                        <div class="text-sm text-gray-600">Avg Credits</div>
+                    </div>
+                    <div class="bg-orange-50 rounded-lg p-4 text-center">
+                        <div class="text-2xl font-bold text-orange-600">${result.summary.avg_wasted.toFixed(1)}</div>
+                        <div class="text-sm text-gray-600">Avg Wasted</div>
+                    </div>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="min-w-full bg-white border border-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-2 text-left">Trial</th>
+                            <th class="px-4 py-2 text-left">Valid</th>
+                            <th class="px-4 py-2 text-left">Credits</th>
+                            <th class="px-4 py-2 text-left">Wasted</th>
+                            <th class="px-4 py-2 text-left">Errors</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${result.results.map(r => `
+                            <tr class="border-t">
+                                <td class="px-4 py-2">${r.trial + 1}</td>
+                                <td class="px-4 py-2">
+                                    <span class="px-2 py-1 rounded text-xs ${r.valid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                        ${r.valid ? 'Valid' : 'Invalid'}
+                                    </span>
+                                </td>
+                                <td class="px-4 py-2">${r.total_credits}</td>
+                                <td class="px-4 py-2">${r.wasted_slots}</td>
+                                <td class="px-4 py-2">
+                                    <div class="text-xs">
+                                        <div>Prereq: ${r.errors.prereq}</div>
+                                        <div>Credit: ${r.errors.credit}</div>
+                                        <div>Time: ${r.errors.time}</div>
+                                    </div>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+    }
+}
+</script>
+{% endblock %}

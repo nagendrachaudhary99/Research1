@@ -1,0 +1,304 @@
+{% extends "base.html" %}
+
+{% block title %}CourseBench - Results{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+    <div class="text-center mb-8">
+        <h1 class="text-3xl font-bold mb-4">
+            <i class="fas fa-chart-bar mr-2"></i>Experimental Results
+        </h1>
+        <p class="text-gray-600">
+            Comprehensive analysis of memory backend performance in course planning.
+        </p>
+    </div>
+
+    <!-- Results Summary -->
+    <div id="resultsSummary" class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h2 class="text-xl font-semibold mb-4">
+            <i class="fas fa-trophy mr-2"></i>Results Summary
+        </h2>
+        <div id="summaryContent" class="text-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-500 mx-auto"></div>
+            <p class="mt-2">Loading results...</p>
+        </div>
+    </div>
+
+    <!-- Charts Section -->
+    <div class="grid lg:grid-cols-2 gap-8 mb-8">
+        <!-- Validity Chart -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold mb-4">
+                <i class="fas fa-check-circle mr-2"></i>Validity Rates
+            </h3>
+            <canvas id="validityChart" width="400" height="300"></canvas>
+        </div>
+
+        <!-- Credits Chart -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h3 class="text-lg font-semibold mb-4">
+                <i class="fas fa-graduation-cap mr-2"></i>Credit Efficiency
+            </h3>
+            <canvas id="creditsChart" width="400" height="300"></canvas>
+        </div>
+    </div>
+
+    <!-- Error Analysis -->
+    <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+        <h3 class="text-lg font-semibold mb-4">
+            <i class="fas fa-exclamation-triangle mr-2"></i>Error Analysis
+        </h3>
+        <canvas id="errorsChart" width="800" height="400"></canvas>
+    </div>
+
+    <!-- Detailed Results Table -->
+    <div class="bg-white rounded-lg shadow-lg p-6">
+        <h3 class="text-lg font-semibold mb-4">
+            <i class="fas fa-table mr-2"></i>Detailed Results
+        </h3>
+        <div class="overflow-x-auto">
+            <table id="resultsTable" class="min-w-full bg-white border border-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-4 py-2 text-left">Backend</th>
+                        <th class="px-4 py-2 text-left">Valid</th>
+                        <th class="px-4 py-2 text-left">Credits</th>
+                        <th class="px-4 py-2 text-left">Wasted</th>
+                        <th class="px-4 py-2 text-left">Prereq Errors</th>
+                        <th class="px-4 py-2 text-left">Credit Errors</th>
+                        <th class="px-4 py-2 text-left">Time Errors</th>
+                        <th class="px-4 py-2 text-left">Degree Errors</th>
+                    </tr>
+                </thead>
+                <tbody id="resultsTableBody">
+                    <!-- Results will be populated here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Research Insights -->
+    <div class="mt-8 bg-gray-100 rounded-lg p-6">
+        <h3 class="text-lg font-semibold mb-4">
+            <i class="fas fa-lightbulb mr-2"></i>Research Insights
+        </h3>
+        <div id="insightsContent">
+            <div class="grid md:grid-cols-2 gap-6">
+                <div>
+                    <h4 class="font-semibold mb-2">Key Findings</h4>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li>• Structured memory significantly outperforms no memory</li>
+                        <li>• Vector memory provides good semantic retrieval</li>
+                        <li>• Reflective memory combines the best of both approaches</li>
+                        <li>• Memory backends affect constraint satisfaction rates</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-2">Implications</h4>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li>• Small models benefit from structured memory</li>
+                        <li>• Semantic retrieval alone is insufficient</li>
+                        <li>• Self-repair capabilities improve performance</li>
+                        <li>• Course planning is a good testbed for memory research</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// Load results on page load
+window.addEventListener('load', () => {
+    loadResults();
+});
+
+async function loadResults() {
+    try {
+        const response = await fetch('/api/results/latest');
+        const result = await response.json();
+        
+        if (result.status === 'success') {
+            displayResults(result.data);
+        } else {
+            document.getElementById('summaryContent').innerHTML = `
+                <div class="text-red-600">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    ${result.message}
+                </div>
+            `;
+        }
+    } catch (error) {
+        document.getElementById('summaryContent').innerHTML = `
+            <div class="text-red-600">
+                <i class="fas fa-exclamation-circle mr-2"></i>
+                Failed to load results: ${error.message}
+            </div>
+        `;
+    }
+}
+
+function displayResults(data) {
+    // Group data by backend
+    const groupedData = {};
+    data.forEach(row => {
+        if (!groupedData[row.backend]) {
+            groupedData[row.backend] = [];
+        }
+        groupedData[row.backend].push(row);
+    });
+
+    // Calculate summary statistics
+    const summary = {};
+    Object.keys(groupedData).forEach(backend => {
+        const trials = groupedData[backend];
+        const validCount = trials.filter(t => t.valid === 1).length;
+        const avgCredits = trials.reduce((sum, t) => sum + t.total_credits, 0) / trials.length;
+        const avgWasted = trials.reduce((sum, t) => sum + t.wasted_slots, 0) / trials.length;
+        
+        summary[backend] = {
+            validityRate: validCount / trials.length,
+            avgCredits: avgCredits,
+            avgWasted: avgWasted,
+            trials: trials.length
+        };
+    });
+
+    // Display summary
+    displaySummary(summary);
+    
+    // Create charts
+    createValidityChart(summary);
+    createCreditsChart(summary);
+    createErrorsChart(groupedData);
+    
+    // Display detailed table
+    displayDetailedTable(data);
+}
+
+function displaySummary(summary) {
+    const summaryContent = document.getElementById('summaryContent');
+    const backends = Object.keys(summary);
+    
+    summaryContent.innerHTML = `
+        <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            ${backends.map(backend => {
+                const stats = summary[backend];
+                return `
+                    <div class="bg-gray-50 rounded-lg p-4 text-center">
+                        <h4 class="font-semibold mb-2">${backend.toUpperCase()}</h4>
+                        <div class="space-y-1 text-sm">
+                            <div><strong>Validity:</strong> ${(stats.validityRate * 100).toFixed(1)}%</div>
+                            <div><strong>Avg Credits:</strong> ${stats.avgCredits.toFixed(1)}</div>
+                            <div><strong>Avg Wasted:</strong> ${stats.avgWasted.toFixed(1)}</div>
+                            <div><strong>Trials:</strong> ${stats.trials}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('')}
+        </div>
+    `;
+}
+
+function createValidityChart(summary) {
+    const ctx = document.getElementById('validityChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(summary),
+            datasets: [{
+                label: 'Validity Rate (%)',
+                data: Object.values(summary).map(s => s.validityRate * 100),
+                backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#8b5cf6']
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100
+                }
+            }
+        }
+    });
+}
+
+function createCreditsChart(summary) {
+    const ctx = document.getElementById('creditsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: Object.keys(summary),
+            datasets: [{
+                label: 'Average Credits',
+                data: Object.values(summary).map(s => s.avgCredits),
+                backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#8b5cf6']
+            }]
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function createErrorsChart(groupedData) {
+    const backends = Object.keys(groupedData);
+    const errorTypes = ['e_prereq', 'e_credit', 'e_dup', 'e_time', 'e_degree'];
+    
+    const datasets = errorTypes.map((errorType, index) => {
+        const colors = ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#8b5cf6'];
+        return {
+            label: errorType.replace('e_', '').toUpperCase(),
+            data: backends.map(backend => {
+                const trials = groupedData[backend];
+                return trials.reduce((sum, trial) => sum + trial[errorType], 0) / trials.length;
+            }),
+            backgroundColor: colors[index]
+        };
+    });
+
+    const ctx = document.getElementById('errorsChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: backends,
+            datasets: datasets
+        },
+        options: {
+            responsive: true,
+            scales: {
+                y: {
+                    beginAtZero: true
+                }
+            }
+        }
+    });
+}
+
+function displayDetailedTable(data) {
+    const tbody = document.getElementById('resultsTableBody');
+    tbody.innerHTML = data.map(row => `
+        <tr class="border-t">
+            <td class="px-4 py-2 font-medium">${row.backend}</td>
+            <td class="px-4 py-2">
+                <span class="px-2 py-1 rounded text-xs ${row.valid ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                    ${row.valid ? 'Valid' : 'Invalid'}
+                </span>
+            </td>
+            <td class="px-4 py-2">${row.total_credits}</td>
+            <td class="px-4 py-2">${row.wasted_slots}</td>
+            <td class="px-4 py-2">${row.e_prereq}</td>
+            <td class="px-4 py-2">${row.e_credit}</td>
+            <td class="px-4 py-2">${row.e_time}</td>
+            <td class="px-4 py-2">${row.e_degree}</td>
+        </tr>
+    `).join('');
+}
+</script>
+{% endblock %}

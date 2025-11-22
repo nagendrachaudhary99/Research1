@@ -1,0 +1,47 @@
+# Core RAG Dependencies
+pandas
+numpy
+scikit-learn
+matplotlib
+pytest
+ortools
+fastapi
+uvicorn
+python-multipart
+jinja2
+aiofiles
+
+# Document Parsing
+PyPDF2
+pdfplumber
+beautifulsoup4
+lxml
+python-docx
+openpyxl
+
+# Embeddings & Vector Stores
+sentence-transformers
+chromadb
+faiss-cpu
+# For GPU: faiss-gpu
+
+# LLM Integration (Choose one or more)
+openai
+anthropic
+# transformers  # For local models
+# langchain  # Optional: for advanced RAG chains
+
+# Database Support
+sqlalchemy
+psycopg2-binary
+pymysql
+
+# Text Processing
+nltk
+spacy
+# python -m spacy download en_core_web_sm
+
+# Utilities
+python-dotenv
+tqdm
+

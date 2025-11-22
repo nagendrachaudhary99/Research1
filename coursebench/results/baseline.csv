@@ -1,0 +1,6 @@
+backend,seed,trial,catalog_size,valid,total_credits,wasted_slots,e_prereq,e_credit,e_dup,e_time,e_degree,planned_courses,time_per_trial,valid_plan_pct,avg_credits,prereq_violations,duplicates,time_conflicts,degree_violations
+none,0,0,100,1,13,2,0,0,0,0,0,4,0.001863241195678711,100,13,0,0,0,0
+none,1,1,100,1,14,1,0,0,0,0,0,4,0.0017170906066894531,100,14,0,0,0,0
+none,2,2,100,0,15,0,1,0,0,0,0,4,0.001123189926147461,0,15,1,0,0,0
+none,3,3,100,1,14,1,0,0,0,0,0,4,0.001711130142211914,100,14,0,0,0,0
+none,4,4,100,0,14,1,1,0,0,0,0,4,0.0017788410186767578,0,14,1,0,0,0

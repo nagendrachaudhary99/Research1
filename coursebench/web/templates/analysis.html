@@ -1,0 +1,346 @@
+{% extends "base.html" %}
+
+{% block title %}Statistical Analysis - CourseBench{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="gradient-bg rounded-lg p-8 text-white">
+        <div class="max-w-3xl">
+            <h1 class="text-4xl font-bold mb-4">
+                <i class="fas fa-chart-bar mr-3"></i>Statistical Analysis
+            </h1>
+            <p class="text-xl mb-6">
+                Comprehensive statistical analysis with bootstrap CIs, permutation tests, and effect sizes
+            </p>
+            <p class="text-lg opacity-90">
+                Publication-ready statistical analysis for memory backend performance comparison.
+            </p>
+        </div>
+    </div>
+
+    <!-- Analysis Controls -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold mb-6">
+            <i class="fas fa-sliders-h mr-2"></i>Analysis Configuration
+        </h2>
+        
+        <form id="analysisForm" class="space-y-6">
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Data Source -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Data Source</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Results File</label>
+                        <select name="results_file" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="baseline.csv">Baseline Results</option>
+                            <option value="enhanced_noise0.2.csv">Enhanced with Noise</option>
+                            <option value="multi_semester.csv">Multi-Semester Results</option>
+                            <option value="scale.csv">Scaling Results</option>
+                            <option value="auto">Auto-detect Latest</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Metric</label>
+                        <select name="metric" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="valid_plan_pct">Validity Rate (%)</option>
+                            <option value="total_credits">Total Credits</option>
+                            <option value="wasted_slots">Wasted Slots</option>
+                            <option value="e_prereq">Prerequisite Violations</option>
+                            <option value="e_credit">Credit Violations</option>
+                            <option value="e_time">Time Conflicts</option>
+                            <option value="e_degree">Degree Violations</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Analysis Options -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Analysis Options</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Confidence Level</label>
+                        <select name="confidence" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="0.95">95%</option>
+                            <option value="0.99">99%</option>
+                            <option value="0.90">90%</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Bootstrap Samples</label>
+                        <input type="number" name="bootstrap_samples" value="2000" min="1000" max="10000" step="500" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Permutation Tests</label>
+                        <input type="number" name="permutation_tests" value="10000" min="5000" max="50000" step="1000" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" name="generate_plots" id="generate_plots" checked
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="generate_plots" class="ml-2 text-sm text-gray-700">Generate Plots</label>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" name="robustness_analysis" id="robustness_analysis" 
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="robustness_analysis" class="ml-2 text-sm text-gray-700">Robustness Analysis</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex space-x-4">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-chart-line mr-2"></i>Run Statistical Analysis
+                </button>
+                <button type="button" id="viewExisting" class="bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-700 transition-colors">
+                    <i class="fas fa-eye mr-2"></i>View Existing Analysis
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-chart-line mr-2"></i>Statistical Analysis Results
+            </h2>
+            
+            <div id="loading" class="text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="mt-2 text-gray-600">Running statistical analysis...</p>
+            </div>
+            
+            <div id="analysisResults" class="hidden">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Existing Analysis -->
+    <div id="existingAnalysis" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-folder mr-2"></i>Existing Analysis Files
+            </h2>
+            
+            <div class="grid md:grid-cols-2 gap-6">
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Tables & Reports</h3>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold">Table 1: Backend Performance</h4>
+                                <p class="text-sm text-gray-600">Publication-ready performance table</p>
+                            </div>
+                            <a href="/static/results/table1.txt" target="_blank" 
+                               class="bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-external-link-alt mr-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold">Statistical Summary</h4>
+                                <p class="text-sm text-gray-600">Comprehensive statistical analysis</p>
+                            </div>
+                            <a href="/static/results/statistical_summary.txt" target="_blank" 
+                               class="bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-external-link-alt mr-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Visualizations</h3>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold">Validity Rates</h4>
+                                <p class="text-sm text-gray-600">Backend comparison with CIs</p>
+                            </div>
+                            <a href="/static/results/validity.png" target="_blank" 
+                               class="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 transition-colors">
+                                <i class="fas fa-image mr-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                    
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h4 class="font-semibold">Robustness Curves</h4>
+                                <p class="text-sm text-gray-600">Performance across noise levels</p>
+                            </div>
+                            <a href="/static/results/robustness_curves.png" target="_blank" 
+                               class="bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700 transition-colors">
+                                <i class="fas fa-image mr-1"></i>View
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Statistical Methods -->
+    <div class="bg-gray-100 rounded-lg p-8">
+        <h2 class="text-2xl font-bold mb-6 text-center">
+            <i class="fas fa-microscope mr-2"></i>Statistical Methods
+        </h2>
+        
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-chart-line text-blue-600 mr-2"></i>Bootstrap Confidence Intervals
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Non-parametric confidence intervals using 2000 bootstrap samples for robust statistical inference.
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-balance-scale text-green-600 mr-2"></i>Permutation Tests
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Non-parametric significance testing with 10,000 permutations for group comparisons.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-chart-bar text-purple-600 mr-2"></i>Cliff's Delta
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Non-parametric effect size measure with interpretation (negligible/small/medium/large).
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-chart-area text-red-600 mr-2"></i>Mann-Whitney U Tests
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Rank-based non-parametric tests appropriate for non-normal performance data.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+document.getElementById('analysisForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const params = Object.fromEntries(formData.entries());
+    
+    // Show results section
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('analysisResults').classList.add('hidden');
+    
+    try {
+        const response = await fetch('/api/analysis/run', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(params)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('analysisResults').classList.remove('hidden');
+            
+            // Populate results
+            document.getElementById('analysisResults').innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                        <i class="fas fa-check-circle mr-2"></i>Statistical analysis completed successfully!
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Backend Performance (Mean ± 95% CI)</h4>
+                            <div class="space-y-2 text-sm">
+                                ${Object.entries(result.backend_performance).map(([backend, stats]) => `
+                                    <div class="flex justify-between">
+                                        <span class="capitalize">${backend}:</span>
+                                        <span class="font-semibold">${stats.mean.toFixed(3)} ± ${stats.ci_width.toFixed(3)}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Significant Differences</h4>
+                            <div class="space-y-2 text-sm">
+                                ${result.significant_differences.map(diff => `
+                                    <div class="flex justify-between">
+                                        <span>${diff.comparison}:</span>
+                                        <span class="font-semibold text-green-600">δ=${diff.cliffs_delta.toFixed(3)} (${diff.interpretation})</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-4">
+                        <a href="${result.table1_file}" download 
+                           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-download mr-1"></i>Download Table 1
+                        </a>
+                        <a href="${result.summary_file}" download 
+                           class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-download mr-1"></i>Download Summary
+                        </a>
+                        <button onclick="viewPlots()" 
+                                class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors">
+                            <i class="fas fa-image mr-1"></i>View Plots
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else {
+            throw new Error(result.error || 'Failed to run statistical analysis');
+        }
+    } catch (error) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('analysisResults').classList.remove('hidden');
+        document.getElementById('analysisResults').innerHTML = `
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <i class="fas fa-exclamation-circle mr-2"></i>Error: ${error.message}
+            </div>
+        `;
+    }
+});
+
+document.getElementById('viewExisting').addEventListener('click', function() {
+    document.getElementById('existingAnalysis').classList.remove('hidden');
+});
+
+function viewPlots() {
+    window.open('/static/results/', '_blank');
+}
+</script>
+{% endblock %}

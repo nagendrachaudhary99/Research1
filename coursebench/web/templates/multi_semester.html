@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multi-Semester Simulation - CourseBench</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold">🎓 CourseBench</h1>
+                    <span class="ml-2 text-blue-200">Multi-Semester Simulation</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="hover:text-blue-200">Home</a>
+                    <a href="/upload" class="hover:text-blue-200">Upload</a>
+                    <a href="/test" class="hover:text-blue-200">Test</a>
+                    <a href="/results" class="hover:text-blue-200">Results</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">🎓 Multi-Semester Graduation Simulation</h1>
+            <p class="text-gray-600">Test how different memory backends perform across 4 semesters with cumulative course tracking and graduation requirements.</p>
+        </div>
+
+        <!-- Configuration Panel -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">⚙️ Simulation Configuration</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Memory Backend</label>
+                    <select id="backend" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="none">None Memory</option>
+                        <option value="vector">Vector Memory</option>
+                        <option value="structured">Structured Memory</option>
+                        <option value="reflective">Reflective Memory</option>
+                        <option value="solver">Solver (CP-SAT)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Number of Trials</label>
+                    <input type="number" id="trials" value="3" min="1" max="10" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Total Credits Required</label>
+                    <input type="number" id="total_credits" value="120" min="60" max="200" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">CS Courses Required</label>
+                    <input type="number" id="cs_required" value="5" min="1" max="20" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">MATH Courses Required</label>
+                    <input type="number" id="math_required" value="3" min="1" max="20" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex items-end">
+                    <button id="runSimulation" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 mr-4">
+                        🚀 Run Simulation
+                    </button>
+                    <button id="compareAll" class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        📊 Compare All Backends
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div id="resultsPanel" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <h2 class="text-xl font-semibold mb-4">📊 Simulation Results</h2>
+                <div id="resultsContent"></div>
+            </div>
+        </div>
+
+        <!-- Charts Panel -->
+        <div id="chartsPanel" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4">📈 Performance Charts</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-lg font-medium mb-3">Graduation Success Rate</h3>
+                        <canvas id="graduationChart"></canvas>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium mb-3">Semester Validity Rate</h3>
+                        <canvas id="validityChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p class="text-lg font-medium">Running simulation...</p>
+            <p class="text-gray-600">This may take a few moments</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let graduationChart = null;
+        let validityChart = null;
+
+        // Event listeners
+        document.getElementById('runSimulation').addEventListener('click', runSingleSimulation);
+        document.getElementById('compareAll').addEventListener('click', runComparison);
+
+        async function runSingleSimulation() {
+            const backend = document.getElementById('backend').value;
+            const trials = parseInt(document.getElementById('trials').value);
+            const total_credits = parseInt(document.getElementById('total_credits').value);
+            const cs_required = parseInt(document.getElementById('cs_required').value);
+            const math_required = parseInt(document.getElementById('math_required').value);
+
+            showLoading();
+            
+            try {
+                const formData = new FormData();
+                formData.append('backend', backend);
+                formData.append('trials', trials);
+                formData.append('total_credits', total_credits);
+                formData.append('cs_required', cs_required);
+                formData.append('math_required', math_required);
+
+                const response = await fetch('/api/multi-semester', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displaySingleResults(data);
+                } else {
+                    showError(data.message);
+                }
+            } catch (error) {
+                showError('Failed to run simulation: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function runComparison() {
+            const trials = parseInt(document.getElementById('trials').value);
+            const total_credits = parseInt(document.getElementById('total_credits').value);
+            const cs_required = parseInt(document.getElementById('cs_required').value);
+            const math_required = parseInt(document.getElementById('math_required').value);
+
+            showLoading();
+            
+            try {
+                const formData = new FormData();
+                formData.append('trials', trials);
+                formData.append('total_credits', total_credits);
+                formData.append('cs_required', cs_required);
+                formData.append('math_required', math_required);
+
+                const response = await fetch('/api/multi-semester/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayComparisonResults(data);
+                } else {
+                    showError(data.message);
+                }
+            } catch (error) {
+                showError('Failed to run comparison: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displaySingleResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsPanel = document.getElementById('resultsPanel');
+            
+            resultsContent.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">🎯 Summary for ${data.backend} Backend</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-blue-600">${(data.summary.graduation_success_rate * 100).toFixed(1)}%</div>
+                            <div class="text-sm text-gray-600">Graduation Success Rate</div>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600">${data.summary.avg_credits_earned.toFixed(1)}</div>
+                            <div class="text-sm text-gray-600">Avg Credits Earned</div>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-purple-600">${data.summary.avg_valid_semesters.toFixed(1)}/4</div>
+                            <div class="text-sm text-gray-600">Avg Valid Semesters</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">📚 Course Requirements</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="text-xl font-bold text-blue-600">${data.summary.avg_cs_courses.toFixed(1)}/${data.requirements.cs_required}</div>
+                            <div class="text-sm text-gray-600">CS Courses (Avg/Required)</div>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <div class="text-xl font-bold text-green-600">${data.summary.avg_math_courses.toFixed(1)}/${data.requirements.math_required}</div>
+                            <div class="text-sm text-gray-600">MATH Courses (Avg/Required)</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">📋 Detailed Results</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Trial</th>
+                                    <th class="px-4 py-2 text-left">Graduation</th>
+                                    <th class="px-4 py-2 text-left">Credits</th>
+                                    <th class="px-4 py-2 text-left">CS</th>
+                                    <th class="px-4 py-2 text-left">MATH</th>
+                                    <th class="px-4 py-2 text-left">Valid Semesters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.results.map((result, index) => `
+                                    <tr class="border-b">
+                                        <td class="px-4 py-2">${index + 1}</td>
+                                        <td class="px-4 py-2">
+                                            <span class="px-2 py-1 rounded-full text-xs ${result.graduation_success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                                ${result.graduation_success ? '✅ Success' : '❌ Failed'}
+                                            </span>
+                                        </td>
+                                        <td class="px-4 py-2">${result.total_credits_earned}/${data.requirements.total_credits}</td>
+                                        <td class="px-4 py-2">${result.cs_courses_taken}/${data.requirements.cs_required}</td>
+                                        <td class="px-4 py-2">${result.math_courses_taken}/${data.requirements.math_required}</td>
+                                        <td class="px-4 py-2">${result.valid_semesters}/4</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            resultsPanel.classList.remove('hidden');
+        }
+
+        function displayComparisonResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsPanel = document.getElementById('resultsPanel');
+            
+            resultsContent.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">📊 Backend Comparison</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Backend</th>
+                                    <th class="px-4 py-2 text-left">Graduation Success</th>
+                                    <th class="px-4 py-2 text-left">Avg Credits</th>
+                                    <th class="px-4 py-2 text-left">Avg CS</th>
+                                    <th class="px-4 py-2 text-left">Avg MATH</th>
+                                    <th class="px-4 py-2 text-left">Valid Semesters</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.comparison.map(backend => `
+                                    <tr class="border-b">
+                                        <td class="px-4 py-2 font-medium">${backend.backend}</td>
+                                        <td class="px-4 py-2">
+                                            <span class="px-2 py-1 rounded-full text-xs ${backend.graduation_success_rate > 0 ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                                                ${(backend.graduation_success_rate * 100).toFixed(1)}%
+                                            </span>
+                                        </td>
+                                        <td class="px-4 py-2">${backend.avg_credits_earned.toFixed(1)}</td>
+                                        <td class="px-4 py-2">${backend.avg_cs_courses.toFixed(1)}</td>
+                                        <td class="px-4 py-2">${backend.avg_math_courses.toFixed(1)}</td>
+                                        <td class="px-4 py-2">${backend.avg_valid_semesters.toFixed(1)}/4</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            resultsPanel.classList.remove('hidden');
+            
+            // Create charts
+            createCharts(data.comparison);
+        }
+
+        function createCharts(comparisonData) {
+            const chartsPanel = document.getElementById('chartsPanel');
+            chartsPanel.classList.remove('hidden');
+            
+            // Graduation Success Chart
+            const graduationCtx = document.getElementById('graduationChart').getContext('2d');
+            if (graduationChart) graduationChart.destroy();
+            graduationChart = new Chart(graduationCtx, {
+                type: 'bar',
+                data: {
+                    labels: comparisonData.map(b => b.backend),
+                    datasets: [{
+                        label: 'Graduation Success Rate (%)',
+                        data: comparisonData.map(b => b.graduation_success_rate * 100),
+                        backgroundColor: comparisonData.map(b => 
+                            b.graduation_success_rate > 0 ? 'rgba(34, 197, 94, 0.8)' : 'rgba(239, 68, 68, 0.8)'
+                        ),
+                        borderColor: comparisonData.map(b => 
+                            b.graduation_success_rate > 0 ? 'rgb(34, 197, 94)' : 'rgb(239, 68, 68)'
+                        ),
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+            
+            // Semester Validity Chart
+            const validityCtx = document.getElementById('validityChart').getContext('2d');
+            if (validityChart) validityChart.destroy();
+            validityChart = new Chart(validityCtx, {
+                type: 'bar',
+                data: {
+                    labels: comparisonData.map(b => b.backend),
+                    datasets: [{
+                        label: 'Avg Valid Semesters',
+                        data: comparisonData.map(b => b.avg_valid_semesters),
+                        backgroundColor: 'rgba(59, 130, 246, 0.8)',
+                        borderColor: 'rgb(59, 130, 246)',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 4
+                        }
+                    }
+                }
+            });
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+    </script>
+</body>
+</html>

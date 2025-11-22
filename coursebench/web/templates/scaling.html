@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scaling Experiments - CourseBench</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-blue-600 text-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <h1 class="text-xl font-bold">🎓 CourseBench</h1>
+                    <span class="ml-2 text-blue-200">Scaling Experiments</span>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="hover:text-blue-200">Home</a>
+                    <a href="/upload" class="hover:text-blue-200">Upload</a>
+                    <a href="/test" class="hover:text-blue-200">Test</a>
+                    <a href="/multi-semester" class="hover:text-blue-200">Multi-Semester</a>
+                    <a href="/results" class="hover:text-blue-200">Results</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <div class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">📊 Scaling Experiments</h1>
+            <p class="text-gray-600">Test how different memory backends perform across various catalog sizes with runtime and validity analysis.</p>
+        </div>
+
+        <!-- Configuration Panel -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h2 class="text-xl font-semibold mb-4">⚙️ Scaling Configuration</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Memory Backend</label>
+                    <select id="backend" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="none">None Memory</option>
+                        <option value="vector">Vector Memory</option>
+                        <option value="structured">Structured Memory</option>
+                        <option value="reflective">Reflective Memory</option>
+                        <option value="solver">Solver (CP-SAT)</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Number of Trials</label>
+                    <input type="number" id="trials" value="3" min="1" max="10" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Catalog Sizes</label>
+                    <input type="text" id="catalog_sizes" value="100,300,600,1000" placeholder="100,300,600,1000" class="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                
+                <div class="flex items-end">
+                    <button id="runScaling" class="bg-blue-600 text-white px-6 py-2 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 mr-4">
+                        🚀 Run Scaling
+                    </button>
+                    <button id="compareAll" class="bg-green-600 text-white px-6 py-2 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500">
+                        📊 Compare All
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Results Panel -->
+        <div id="resultsPanel" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+                <h2 class="text-xl font-semibold mb-4">📊 Scaling Results</h2>
+                <div id="resultsContent"></div>
+            </div>
+        </div>
+
+        <!-- Charts Panel -->
+        <div id="chartsPanel" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-xl font-semibold mb-4">📈 Scaling Analysis</h2>
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div>
+                        <h3 class="text-lg font-medium mb-3">Validity Rate vs Catalog Size</h3>
+                        <canvas id="validityChart"></canvas>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-medium mb-3">Runtime vs Catalog Size</h3>
+                        <canvas id="runtimeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 text-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+            <p class="text-lg font-medium">Running scaling experiments...</p>
+            <p class="text-gray-600">This may take a few moments</p>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let validityChart = null;
+        let runtimeChart = null;
+
+        // Event listeners
+        document.getElementById('runScaling').addEventListener('click', runSingleScaling);
+        document.getElementById('compareAll').addEventListener('click', runScalingComparison);
+
+        async function runSingleScaling() {
+            const backend = document.getElementById('backend').value;
+            const trials = parseInt(document.getElementById('trials').value);
+            const catalog_sizes = document.getElementById('catalog_sizes').value;
+
+            showLoading();
+            
+            try {
+                const formData = new FormData();
+                formData.append('backend', backend);
+                formData.append('trials', trials);
+                formData.append('catalog_sizes', catalog_sizes);
+
+                const response = await fetch('/api/scaling', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displaySingleScalingResults(data);
+                } else {
+                    showError(data.message);
+                }
+            } catch (error) {
+                showError('Failed to run scaling experiment: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        async function runScalingComparison() {
+            const trials = parseInt(document.getElementById('trials').value);
+            const catalog_sizes = document.getElementById('catalog_sizes').value;
+
+            showLoading();
+            
+            try {
+                const formData = new FormData();
+                formData.append('trials', trials);
+                formData.append('catalog_sizes', catalog_sizes);
+
+                const response = await fetch('/api/scaling/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    displayScalingComparisonResults(data);
+                } else {
+                    showError(data.message);
+                }
+            } catch (error) {
+                showError('Failed to run scaling comparison: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        function displaySingleScalingResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsPanel = document.getElementById('resultsPanel');
+            
+            resultsContent.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">🎯 Scaling Summary for ${data.backend} Backend</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div class="bg-blue-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-blue-600">${data.catalog_sizes.length}</div>
+                            <div class="text-sm text-gray-600">Catalog Sizes Tested</div>
+                        </div>
+                        <div class="bg-green-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-green-600">${data.trials}</div>
+                            <div class="text-sm text-gray-600">Trials per Size</div>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg">
+                            <div class="text-2xl font-bold text-purple-600">${data.results.length}</div>
+                            <div class="text-sm text-gray-600">Total Experiments</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">📊 Performance by Catalog Size</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Catalog Size</th>
+                                    <th class="px-4 py-2 text-left">Avg Validity (%)</th>
+                                    <th class="px-4 py-2 text-left">Avg Runtime (s)</th>
+                                    <th class="px-4 py-2 text-left">Avg Credits</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.catalog_sizes.map(size => {
+                                    const sizeData = data.results.filter(r => r.catalog_size === size);
+                                    const avgValidity = sizeData.reduce((sum, r) => sum + r.valid_plan_pct, 0) / sizeData.length;
+                                    const avgRuntime = sizeData.reduce((sum, r) => sum + r.time_per_trial, 0) / sizeData.length;
+                                    const avgCredits = sizeData.reduce((sum, r) => sum + r.avg_credits, 0) / sizeData.length;
+                                    return `
+                                        <tr class="border-b">
+                                            <td class="px-4 py-2 font-medium">${size}</td>
+                                            <td class="px-4 py-2">${avgValidity.toFixed(1)}%</td>
+                                            <td class="px-4 py-2">${avgRuntime.toFixed(3)}s</td>
+                                            <td class="px-4 py-2">${avgCredits.toFixed(1)}</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            resultsPanel.classList.remove('hidden');
+        }
+
+        function displayScalingComparisonResults(data) {
+            const resultsContent = document.getElementById('resultsContent');
+            const resultsPanel = document.getElementById('resultsPanel');
+            
+            resultsContent.innerHTML = `
+                <div class="mb-6">
+                    <h3 class="text-lg font-semibold mb-3">📊 Backend Scaling Comparison</h3>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full table-auto">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-2 text-left">Backend</th>
+                                    <th class="px-4 py-2 text-left">Avg Validity (%)</th>
+                                    <th class="px-4 py-2 text-left">Avg Runtime (s)</th>
+                                    <th class="px-4 py-2 text-left">Scaling Factor</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${data.comparison.map(backend => {
+                                    const allResults = backend.results;
+                                    const avgValidity = allResults.reduce((sum, r) => sum + r.valid_plan_pct, 0) / allResults.length;
+                                    const avgRuntime = allResults.reduce((sum, r) => sum + r.time_per_trial, 0) / allResults.length;
+                                    const minSize = Math.min(...data.catalog_sizes);
+                                    const maxSize = Math.max(...data.catalog_sizes);
+                                    const minRuntime = allResults.filter(r => r.catalog_size === minSize).reduce((sum, r) => sum + r.time_per_trial, 0) / data.trials;
+                                    const maxRuntime = allResults.filter(r => r.catalog_size === maxSize).reduce((sum, r) => sum + r.time_per_trial, 0) / data.trials;
+                                    const scalingFactor = (maxRuntime / minRuntime).toFixed(2);
+                                    return `
+                                        <tr class="border-b">
+                                            <td class="px-4 py-2 font-medium">${backend.backend}</td>
+                                            <td class="px-4 py-2">${avgValidity.toFixed(1)}%</td>
+                                            <td class="px-4 py-2">${avgRuntime.toFixed(3)}s</td>
+                                            <td class="px-4 py-2">${scalingFactor}x</td>
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `;
+            
+            resultsPanel.classList.remove('hidden');
+            
+            // Create charts
+            createScalingCharts(data.comparison, data.catalog_sizes);
+        }
+
+        function createScalingCharts(comparisonData, catalogSizes) {
+            const chartsPanel = document.getElementById('chartsPanel');
+            chartsPanel.classList.remove('hidden');
+            
+            // Validity Rate Chart
+            const validityCtx = document.getElementById('validityChart').getContext('2d');
+            if (validityChart) validityChart.destroy();
+            validityChart = new Chart(validityCtx, {
+                type: 'line',
+                data: {
+                    labels: catalogSizes,
+                    datasets: comparisonData.map(backend => ({
+                        label: backend.backend,
+                        data: catalogSizes.map(size => {
+                            const sizeResults = backend.results.filter(r => r.catalog_size === size);
+                            return sizeResults.reduce((sum, r) => sum + r.valid_plan_pct, 0) / sizeResults.length;
+                        }),
+                        borderWidth: 2,
+                        fill: false
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 100
+                        }
+                    }
+                }
+            });
+            
+            // Runtime Chart
+            const runtimeCtx = document.getElementById('runtimeChart').getContext('2d');
+            if (runtimeChart) runtimeChart.destroy();
+            runtimeChart = new Chart(runtimeCtx, {
+                type: 'line',
+                data: {
+                    labels: catalogSizes,
+                    datasets: comparisonData.map(backend => ({
+                        label: backend.backend,
+                        data: catalogSizes.map(size => {
+                            const sizeResults = backend.results.filter(r => r.catalog_size === size);
+                            return sizeResults.reduce((sum, r) => sum + r.time_per_trial, 0) / sizeResults.length;
+                        }),
+                        borderWidth: 2,
+                        fill: false
+                    }))
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function showLoading() {
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+    </script>
+</body>
+</html>

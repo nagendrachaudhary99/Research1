@@ -1,0 +1,272 @@
+{% extends "base.html" %}
+
+{% block title %}Case Studies - CourseBench{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="gradient-bg rounded-lg p-8 text-white">
+        <div class="max-w-3xl">
+            <h1 class="text-4xl font-bold mb-4">
+                <i class="fas fa-search mr-3"></i>Case Studies
+            </h1>
+            <p class="text-xl mb-6">
+                Detailed diagnostic analysis of failed plans with side-by-side comparisons
+            </p>
+            <p class="text-lg opacity-90">
+                Analyze how different memory backends handle complex planning scenarios and identify failure patterns.
+            </p>
+        </div>
+    </div>
+
+    <!-- Generate Case Studies -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold mb-6">
+            <i class="fas fa-cogs mr-2"></i>Generate Case Studies
+        </h2>
+        
+        <form id="caseStudyForm" class="space-y-6">
+            <div class="grid md:grid-cols-2 gap-6">
+                <!-- Experiment Parameters -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Experiment Parameters</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Number of Trials</label>
+                        <input type="number" name="trials" value="5" min="1" max="20" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Catalog Size</label>
+                        <input type="number" name="catalog_size" value="100" min="50" max="1000" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prerequisite Noise</label>
+                        <input type="range" name="noise_prereq" min="0" max="0.5" step="0.1" value="0.2" 
+                               class="w-full" oninput="updateNoiseValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="noiseValue">20%</span>
+                            <span>50%</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Advanced Features -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Advanced Features</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Forgetting Rate</label>
+                        <input type="range" name="forgetting_rate" min="0" max="0.3" step="0.05" value="0.1" 
+                               class="w-full" oninput="updateForgettingValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="forgettingValue">10%</span>
+                            <span>30%</span>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Instruction Drift</label>
+                        <input type="range" name="drift_probability" min="0" max="0.3" step="0.05" value="0.1" 
+                               class="w-full" oninput="updateDriftValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="driftValue">10%</span>
+                            <span>30%</span>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" name="enable_repair" id="enable_repair" 
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="enable_repair" class="ml-2 text-sm text-gray-700">Enable Auto-Repair</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex space-x-4">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-play mr-2"></i>Generate Case Studies
+                </button>
+                <button type="button" id="viewExisting" class="bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-700 transition-colors">
+                    <i class="fas fa-eye mr-2"></i>View Existing
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-chart-line mr-2"></i>Case Study Results
+            </h2>
+            
+            <div id="loading" class="text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="mt-2 text-gray-600">Generating case studies...</p>
+            </div>
+            
+            <div id="caseStudyResults" class="hidden">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Existing Case Studies -->
+    <div id="existingStudies" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-folder mr-2"></i>Existing Case Studies
+            </h2>
+            
+            <div class="space-y-4">
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-lg">Vector vs Structured/Reflective Comparison</h3>
+                            <p class="text-gray-600">Side-by-side analysis of memory backend failures and fixes</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <a href="/static/case_studies/vector_vs_structured_reflective.html" target="_blank" 
+                               class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-external-link-alt mr-1"></i>View HTML
+                            </a>
+                            <button onclick="downloadCaseStudy('vector_vs_structured_reflective.html')" 
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors">
+                                <i class="fas fa-download mr-1"></i>Download
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="font-semibold text-lg">Diagnostic Logs</h3>
+                            <p class="text-gray-600">Individual experiment logs with detailed failure analysis</p>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="viewDiagnosticLogs()" 
+                                    class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition-colors">
+                                <i class="fas fa-list mr-1"></i>View Logs
+                            </button>
+                            <button onclick="downloadDiagnosticLogs()" 
+                                    class="bg-green-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-green-700 transition-colors">
+                                <i class="fas fa-download mr-1"></i>Download All
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateNoiseValue(value) {
+    document.getElementById('noiseValue').textContent = Math.round(value * 100) + '%';
+}
+
+function updateForgettingValue(value) {
+    document.getElementById('forgettingValue').textContent = Math.round(value * 100) + '%';
+}
+
+function updateDriftValue(value) {
+    document.getElementById('driftValue').textContent = Math.round(value * 100) + '%';
+}
+
+document.getElementById('caseStudyForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const params = Object.fromEntries(formData.entries());
+    
+    // Show results section
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('caseStudyResults').classList.add('hidden');
+    
+    try {
+        const response = await fetch('/api/case-studies/generate', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(params)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('caseStudyResults').classList.remove('hidden');
+            
+            // Populate results
+            document.getElementById('caseStudyResults').innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                        <i class="fas fa-check-circle mr-2"></i>Case studies generated successfully!
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-2">HTML Visualization</h4>
+                            <p class="text-sm text-gray-600 mb-3">Interactive comparison table</p>
+                            <a href="${result.html_file}" target="_blank" 
+                               class="bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700 transition-colors">
+                                <i class="fas fa-external-link-alt mr-1"></i>View HTML
+                            </a>
+                        </div>
+                        
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-2">Diagnostic Summary</h4>
+                            <p class="text-sm text-gray-600 mb-3">${result.failed_plans} failed plans analyzed</p>
+                            <button onclick="viewDiagnosticSummary()" 
+                                    class="bg-purple-600 text-white px-3 py-2 rounded text-sm hover:bg-purple-700 transition-colors">
+                                <i class="fas fa-chart-bar mr-1"></i>View Summary
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            throw new Error(result.error || 'Failed to generate case studies');
+        }
+    } catch (error) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('caseStudyResults').classList.remove('hidden');
+        document.getElementById('caseStudyResults').innerHTML = `
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <i class="fas fa-exclamation-circle mr-2"></i>Error: ${error.message}
+            </div>
+        `;
+    }
+});
+
+document.getElementById('viewExisting').addEventListener('click', function() {
+    document.getElementById('existingStudies').classList.remove('hidden');
+});
+
+function downloadCaseStudy(filename) {
+    window.open(`/static/case_studies/${filename}`, '_blank');
+}
+
+function viewDiagnosticLogs() {
+    window.open('/api/case-studies/logs', '_blank');
+}
+
+function downloadDiagnosticLogs() {
+    window.open('/api/case-studies/download', '_blank');
+}
+
+function viewDiagnosticSummary() {
+    window.open('/api/case-studies/summary', '_blank');
+}
+</script>
+{% endblock %}

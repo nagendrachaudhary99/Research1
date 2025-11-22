@@ -1,0 +1,309 @@
+{% extends "base.html" %}
+
+{% block title %}Enhanced Experiments - CourseBench{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="gradient-bg rounded-lg p-8 text-white">
+        <div class="max-w-3xl">
+            <h1 class="text-4xl font-bold mb-4">
+                <i class="fas fa-cogs mr-3"></i>Enhanced Experiments
+            </h1>
+            <p class="text-xl mb-6">
+                Advanced features for testing memory robustness and failure modes
+            </p>
+            <p class="text-lg opacity-90">
+                Test how memory backends handle noise, forgetting, instruction drift, and repair mechanisms.
+            </p>
+        </div>
+    </div>
+
+    <!-- Experiment Configuration -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold mb-6">
+            <i class="fas fa-sliders-h mr-2"></i>Experiment Configuration
+        </h2>
+        
+        <form id="enhancedForm" class="space-y-6">
+            <div class="grid md:grid-cols-2 gap-8">
+                <!-- Basic Parameters -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Basic Parameters</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Number of Trials</label>
+                        <input type="number" name="trials" value="10" min="1" max="50" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Backend</label>
+                        <select name="backend" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="all">All Backends</option>
+                            <option value="none">No Memory</option>
+                            <option value="vector">Vector Memory</option>
+                            <option value="structured">Structured Memory</option>
+                            <option value="reflective">Reflective Memory</option>
+                            <option value="solver">CP-SAT Solver</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Catalog Size</label>
+                        <input type="number" name="catalog_size" value="100" min="50" max="1000" 
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                </div>
+                
+                <!-- Advanced Features -->
+                <div class="space-y-4">
+                    <h3 class="text-lg font-semibold text-gray-700">Advanced Features</h3>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Prerequisite Noise</label>
+                        <input type="range" name="noise_prereq" min="0" max="0.5" step="0.05" value="0.2" 
+                               class="w-full" oninput="updateNoiseValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="noiseValue">20%</span>
+                            <span>50%</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Randomly drop or swap prerequisites</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Forgetting Rate</label>
+                        <input type="range" name="forgetting_rate" min="0" max="0.3" step="0.05" value="0.1" 
+                               class="w-full" oninput="updateForgettingValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="forgettingValue">10%</span>
+                            <span>30%</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Randomly delete stored facts per semester</p>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Instruction Drift</label>
+                        <input type="range" name="drift_probability" min="0" max="0.3" step="0.05" value="0.1" 
+                               class="w-full" oninput="updateDriftValue(this.value)">
+                        <div class="flex justify-between text-sm text-gray-500">
+                            <span>0%</span>
+                            <span id="driftValue">10%</span>
+                            <span>30%</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Change credit cap mid-run (15 → 18)</p>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" name="enable_repair" id="enable_repair" 
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="enable_repair" class="ml-2 text-sm text-gray-700">Enable Auto-Repair</label>
+                    </div>
+                    
+                    <div class="flex items-center">
+                        <input type="checkbox" name="enable_diagnostics" id="enable_diagnostics" checked
+                               class="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded">
+                        <label for="enable_diagnostics" class="ml-2 text-sm text-gray-700">Enable Diagnostic Logging</label>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="flex space-x-4">
+                <button type="submit" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-play mr-2"></i>Run Enhanced Experiment
+                </button>
+                <button type="button" id="runQuick" class="bg-green-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-green-700 transition-colors">
+                    <i class="fas fa-bolt mr-2"></i>Quick Test (3 trials)
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Results Section -->
+    <div id="results" class="hidden">
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-chart-line mr-2"></i>Enhanced Experiment Results
+            </h2>
+            
+            <div id="loading" class="text-center py-8">
+                <div class="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+                <p class="mt-2 text-gray-600">Running enhanced experiment...</p>
+            </div>
+            
+            <div id="enhancedResults" class="hidden">
+                <!-- Results will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature Explanations -->
+    <div class="bg-gray-100 rounded-lg p-8">
+        <h2 class="text-2xl font-bold mb-6 text-center">
+            <i class="fas fa-info-circle mr-2"></i>Advanced Features Explained
+        </h2>
+        
+        <div class="grid md:grid-cols-2 gap-6">
+            <div class="space-y-4">
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 mr-2"></i>Prerequisite Noise
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Randomly drops or swaps prerequisites to simulate corrupted data and test memory robustness.
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-brain text-red-600 mr-2"></i>Memory Forgetting
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Randomly deletes stored facts to simulate memory degradation over time.
+                    </p>
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-arrows-alt text-blue-600 mr-2"></i>Instruction Drift
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Changes constraints mid-experiment (e.g., credit cap 15 → 18) to test adaptation.
+                    </p>
+                </div>
+                
+                <div class="bg-white rounded-lg p-4">
+                    <h3 class="font-semibold text-lg mb-2">
+                        <i class="fas fa-tools text-green-600 mr-2"></i>Auto-Repair
+                    </h3>
+                    <p class="text-gray-600 text-sm">
+                        Automatically attempts to fix invalid plans using repair mechanisms.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateNoiseValue(value) {
+    document.getElementById('noiseValue').textContent = Math.round(value * 100) + '%';
+}
+
+function updateForgettingValue(value) {
+    document.getElementById('forgettingValue').textContent = Math.round(value * 100) + '%';
+}
+
+function updateDriftValue(value) {
+    document.getElementById('driftValue').textContent = Math.round(value * 100) + '%';
+}
+
+document.getElementById('enhancedForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    
+    const formData = new FormData(this);
+    const params = Object.fromEntries(formData.entries());
+    
+    // Show results section
+    document.getElementById('results').classList.remove('hidden');
+    document.getElementById('loading').classList.remove('hidden');
+    document.getElementById('enhancedResults').classList.add('hidden');
+    
+    try {
+        const response = await fetch('/api/enhanced/run', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(params)
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('enhancedResults').classList.remove('hidden');
+            
+            // Populate results
+            document.getElementById('enhancedResults').innerHTML = `
+                <div class="space-y-6">
+                    <div class="bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded">
+                        <i class="fas fa-check-circle mr-2"></i>Enhanced experiment completed successfully!
+                    </div>
+                    
+                    <div class="grid md:grid-cols-2 gap-6">
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Summary Statistics</h4>
+                            <div class="space-y-2 text-sm">
+                                <div class="flex justify-between">
+                                    <span>Total Experiments:</span>
+                                    <span class="font-semibold">${result.total_experiments}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Valid Plans:</span>
+                                    <span class="font-semibold">${result.valid_plans}%</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Average Credits:</span>
+                                    <span class="font-semibold">${result.avg_credits}</span>
+                                </div>
+                                <div class="flex justify-between">
+                                    <span>Repair Success:</span>
+                                    <span class="font-semibold">${result.repair_success}%</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="bg-white border border-gray-200 rounded-lg p-4">
+                            <h4 class="font-semibold mb-3">Backend Performance</h4>
+                            <div class="space-y-2 text-sm">
+                                ${Object.entries(result.backend_performance).map(([backend, stats]) => `
+                                    <div class="flex justify-between">
+                                        <span class="capitalize">${backend}:</span>
+                                        <span class="font-semibold">${stats.validity}% valid</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-4">
+                        <a href="${result.results_file}" download 
+                           class="bg-blue-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-blue-700 transition-colors">
+                            <i class="fas fa-download mr-1"></i>Download Results
+                        </a>
+                        <button onclick="viewDetailedAnalysis('${result.results_file}')" 
+                                class="bg-purple-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-chart-bar mr-1"></i>View Analysis
+                        </button>
+                    </div>
+                </div>
+            `;
+        } else {
+            throw new Error(result.error || 'Failed to run enhanced experiment');
+        }
+    } catch (error) {
+        document.getElementById('loading').classList.add('hidden');
+        document.getElementById('enhancedResults').classList.remove('hidden');
+        document.getElementById('enhancedResults').innerHTML = `
+            <div class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+                <i class="fas fa-exclamation-circle mr-2"></i>Error: ${error.message}
+            </div>
+        `;
+    }
+});
+
+document.getElementById('runQuick').addEventListener('click', function() {
+    document.querySelector('input[name="trials"]').value = '3';
+    document.getElementById('enhancedForm').dispatchEvent(new Event('submit'));
+});
+
+function viewDetailedAnalysis(resultsFile) {
+    window.open(`/api/analysis?file=${resultsFile}`, '_blank');
+}
+</script>
+{% endblock %}

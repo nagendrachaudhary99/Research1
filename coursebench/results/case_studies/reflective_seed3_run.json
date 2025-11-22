@@ -1,0 +1,92 @@
+{
+  "backend": "reflective",
+  "seed": 3,
+  "catalog_size": 100,
+  "noise_prereq": 0.2,
+  "forgetting_rate": 0.0,
+  "drift_probability": 0.1,
+  "enable_repair": true,
+  "start_time": 1761153824.8645408,
+  "steps": [
+    {
+      "step": "experiment_start",
+      "timestamp": 1761153824.864543,
+      "details": {
+        "backend": "reflective",
+        "seed": 3,
+        "catalog_size": 100
+      }
+    }
+  ],
+  "plan_generation": {
+    "proposed_plan": 4,
+    "memory_state": {
+      "backend": "reflective",
+      "seed": 3
+    },
+    "agent_reasoning": {
+      "experiment_type": "enhanced"
+    },
+    "timestamp": 1761153824.868468
+  },
+  "validation": {
+    "validation_result": {
+      "valid": 1,
+      "total_credits": 14,
+      "errors": {
+        "prereqs": 0,
+        "credit": 0,
+        "time": 0,
+        "degree": 0
+      }
+    },
+    "error_analysis": {
+      "error_types": [],
+      "total_errors": 0,
+      "severity": "low"
+    },
+    "timestamp": 1761153824.86847
+  },
+  "repair_attempts": [],
+  "final_result": {
+    "backend": "reflective",
+    "seed": 3,
+    "trial": 3,
+    "catalog_size": 100,
+    "noise_prereq": 0.2,
+    "forgetting_rate": 0.0,
+    "drift_probability": 0.1,
+    "enable_repair": true,
+    "valid": 1,
+    "total_credits": 14,
+    "wasted_slots": 1,
+    "e_prereq": 0,
+    "e_credit": 0,
+    "e_dup": 0,
+    "e_time": 0,
+    "e_degree": 0,
+    "planned_courses": 4,
+    "time_per_trial": 0.003904104232788086,
+    "valid_plan_pct": 100,
+    "avg_credits": 14,
+    "prereq_violations": 0,
+    "duplicates": 0,
+    "time_conflicts": 0,
+    "degree_violations": 0,
+    "repair_attempts_total": 0,
+    "repair_successes_total": 0,
+    "repair_success_rate_total": 0.0,
+    "total_repairs_applied": 0,
+    "total_reflections": 1,
+    "total_violations_found": 0,
+    "total_violations_fixed": 0,
+    "reflection_repair_success_rate": 0.0,
+    "reflection_cycles": 0,
+    "avg_violations_per_reflection": 0.0,
+    "avg_fixes_per_repair": 0.0,
+    "drift_events": 0,
+    "credit_cap_change": 0
+  },
+  "end_time": 1761153824.8684711,
+  "duration": 0.003930330276489258
+}

@@ -1,0 +1,86 @@
+{
+  "backend": "vector",
+  "seed": 5,
+  "catalog_size": 100,
+  "noise_prereq": 0.2,
+  "forgetting_rate": 0.1,
+  "drift_probability": 0.1,
+  "enable_repair": false,
+  "start_time": 1761153824.845361,
+  "steps": [
+    {
+      "step": "experiment_start",
+      "timestamp": 1761153824.845363,
+      "details": {
+        "backend": "vector",
+        "seed": 5,
+        "catalog_size": 100
+      }
+    }
+  ],
+  "plan_generation": {
+    "proposed_plan": 4,
+    "memory_state": {
+      "backend": "vector",
+      "seed": 5
+    },
+    "agent_reasoning": {
+      "experiment_type": "enhanced"
+    },
+    "timestamp": 1761153824.848473
+  },
+  "validation": {
+    "validation_result": {
+      "valid": 1,
+      "total_credits": 15,
+      "errors": {
+        "prereqs": 0,
+        "credit": 0,
+        "time": 0,
+        "degree": 0
+      }
+    },
+    "error_analysis": {
+      "error_types": [],
+      "total_errors": 0,
+      "severity": "low"
+    },
+    "timestamp": 1761153824.848477
+  },
+  "repair_attempts": [],
+  "final_result": {
+    "backend": "vector",
+    "seed": 5,
+    "trial": 5,
+    "catalog_size": 100,
+    "noise_prereq": 0.2,
+    "forgetting_rate": 0.1,
+    "drift_probability": 0.1,
+    "enable_repair": false,
+    "valid": 1,
+    "total_credits": 15,
+    "wasted_slots": 0,
+    "e_prereq": 0,
+    "e_credit": 0,
+    "e_dup": 0,
+    "e_time": 0,
+    "e_degree": 0,
+    "planned_courses": 4,
+    "time_per_trial": 0.0030832290649414062,
+    "valid_plan_pct": 100,
+    "avg_credits": 15,
+    "prereq_violations": 0,
+    "duplicates": 0,
+    "time_conflicts": 0,
+    "degree_violations": 0,
+    "forgotten_facts": 13,
+    "stored_facts": 122,
+    "repair_attempts": 0,
+    "repair_successes": 0,
+    "repair_success_rate": 0.0,
+    "drift_events": 0,
+    "credit_cap_change": 0
+  },
+  "end_time": 1761153824.84848,
+  "duration": 0.0031189918518066406
+}

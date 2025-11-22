@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block title %}CourseBench - Home{% endblock %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Hero Section -->
+    <div class="gradient-bg rounded-lg p-8 text-white">
+        <div class="max-w-3xl">
+            <h1 class="text-4xl font-bold mb-4">
+                <i class="fas fa-brain mr-3"></i>CourseBench
+            </h1>
+            <p class="text-xl mb-6">
+                Memory in Small AI Agents for Course Planning
+            </p>
+            <p class="text-lg opacity-90 mb-8">
+                A research framework for testing how different memory strategies affect the performance 
+                of small AI agents in long-term planning tasks using course and career planning as a testbed.
+            </p>
+            <div class="flex space-x-4">
+                <a href="/test" class="bg-white text-purple-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition-colors">
+                    <i class="fas fa-play mr-2"></i>Start Testing
+                </a>
+                <a href="/upload" class="border-2 border-white text-white px-6 py-3 rounded-lg font-semibold hover:bg-white hover:text-purple-600 transition-colors">
+                    <i class="fas fa-upload mr-2"></i>Upload Data
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Features Grid -->
+    <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <!-- Memory Backends -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-blue-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-database text-blue-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Memory Backends</h3>
+                <p class="text-gray-600 mb-4">
+                    Test five different memory approaches: None, Vector (TF-IDF), Structured (SQL), Reflective, and CP-SAT Solver.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• No Memory: Direct prompt-based</li>
+                    <li>• Vector Memory: Semantic retrieval</li>
+                    <li>• Structured Memory: SQL queries</li>
+                    <li>• Reflective Memory: Self-repair</li>
+                    <li>• CP-SAT Solver: Optimal baseline</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Multi-Agent System -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-green-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-robot text-green-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Multi-Agent System</h3>
+                <p class="text-gray-600 mb-4">
+                    Four specialized agents working together for course planning.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Requirements Agent</li>
+                    <li>• Prerequisite Checker</li>
+                    <li>• Scheduler Agent</li>
+                    <li>• Reviewer Agent</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Evaluation Metrics -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-purple-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-chart-line text-purple-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Evaluation Metrics</h3>
+                <p class="text-gray-600 mb-4">
+                    Comprehensive metrics for measuring agent performance.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Validity Rate</li>
+                    <li>• Credit Efficiency</li>
+                    <li>• Error Taxonomy</li>
+                    <li>• Constraint Satisfaction</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Multi-Semester Simulation -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-orange-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-graduation-cap text-orange-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Multi-Semester Simulation</h3>
+                <p class="text-gray-600 mb-4">
+                    Test 4-semester graduation simulation with cumulative course tracking and degree requirements.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• 4-Semester Planning</li>
+                    <li>• Graduation Requirements</li>
+                    <li>• Cumulative Tracking</li>
+                    <li>• Long-term Memory</li>
+                </ul>
+                <div class="mt-4">
+                    <a href="/multi-semester" class="bg-orange-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-orange-700 transition-colors">
+                        <i class="fas fa-play mr-1"></i>Try Multi-Semester
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Scaling Experiments -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-indigo-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-chart-line text-indigo-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Scaling Experiments</h3>
+                <p class="text-gray-600 mb-4">
+                    Test how different memory backends perform across various catalog sizes with runtime and validity analysis.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Catalog Size Testing</li>
+                    <li>• Performance Analysis</li>
+                    <li>• Backend Comparison</li>
+                    <li>• Visual Analytics</li>
+                </ul>
+                <div class="mt-4">
+                    <a href="/scaling" class="bg-indigo-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-indigo-700 transition-colors">
+                        <i class="fas fa-play mr-1"></i>Try Scaling
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Case Studies -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-red-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-search text-red-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Case Studies</h3>
+                <p class="text-gray-600 mb-4">
+                    Detailed diagnostic analysis of failed plans with side-by-side comparisons and repair mechanisms.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Failure Analysis</li>
+                    <li>• Diagnostic Logging</li>
+                    <li>• HTML Visualizations</li>
+                    <li>• Repair Tracking</li>
+                </ul>
+                <div class="mt-4">
+                    <a href="/case-studies" class="bg-red-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-red-700 transition-colors">
+                        <i class="fas fa-play mr-1"></i>View Case Studies
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Enhanced Experiments -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-yellow-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-cogs text-yellow-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Enhanced Experiments</h3>
+                <p class="text-gray-600 mb-4">
+                    Advanced features including noise injection, forgetting simulation, instruction drift, and repair mechanisms.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Prerequisite Noise</li>
+                    <li>• Memory Forgetting</li>
+                    <li>• Instruction Drift</li>
+                    <li>• Auto-Repair</li>
+                </ul>
+                <div class="mt-4">
+                    <a href="/enhanced" class="bg-yellow-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-yellow-700 transition-colors">
+                        <i class="fas fa-play mr-1"></i>Try Enhanced
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistical Analysis -->
+        <div class="bg-white rounded-lg shadow-lg p-6 card-hover">
+            <div class="text-center">
+                <div class="bg-teal-100 w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-chart-bar text-teal-600 text-2xl"></i>
+                </div>
+                <h3 class="text-xl font-semibold mb-2">Statistical Analysis</h3>
+                <p class="text-gray-600 mb-4">
+                    Comprehensive statistical analysis with bootstrap CIs, permutation tests, and Cliff's delta effect sizes.
+                </p>
+                <ul class="text-sm text-gray-500 space-y-1">
+                    <li>• Bootstrap CIs</li>
+                    <li>• Permutation Tests</li>
+                    <li>• Cliff's Delta</li>
+                    <li>• Publication Tables</li>
+                </ul>
+                <div class="mt-4">
+                    <a href="/analysis" class="bg-teal-600 text-white px-4 py-2 rounded-lg text-sm hover:bg-teal-700 transition-colors">
+                        <i class="fas fa-play mr-1"></i>View Analysis
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Start Section -->
+    <div class="bg-white rounded-lg shadow-lg p-8">
+        <h2 class="text-2xl font-bold mb-6 text-center">
+            <i class="fas fa-rocket mr-2"></i>Quick Start
+        </h2>
+        <div class="grid md:grid-cols-3 gap-6">
+            <div class="text-center">
+                <div class="bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">1</div>
+                <h3 class="font-semibold mb-2">Upload Data</h3>
+                <p class="text-gray-600 text-sm">Upload your course catalog and student profile, or generate sample data.</p>
+            </div>
+            <div class="text-center">
+                <div class="bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">2</div>
+                <h3 class="font-semibold mb-2">Run Tests</h3>
+                <p class="text-gray-600 text-sm">Test different memory backends and compare their performance.</p>
+            </div>
+            <div class="text-center">
+                <div class="bg-blue-500 text-white w-12 h-12 rounded-full flex items-center justify-center mx-auto mb-4 text-xl font-bold">3</div>
+                <h3 class="font-semibold mb-2">Analyze Results</h3>
+                <p class="text-gray-600 text-sm">View detailed results and visualizations of the experiments.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Research Context -->
+    <div class="bg-gray-100 rounded-lg p-8">
+        <h2 class="text-2xl font-bold mb-4 text-center">
+            <i class="fas fa-microscope mr-2"></i>Research Context
+        </h2>
+        <div class="max-w-4xl mx-auto">
+            <p class="text-gray-700 mb-4">
+                Small AI agents are surprisingly good at answering questions, but they stumble when it comes to long-term planning. 
+                They forget details, repeat themselves, or break rules. This research investigates how different memory strategies 
+                affect the performance of small AI agents in long-term planning tasks.
+            </p>
+            <div class="grid md:grid-cols-2 gap-6 mt-6">
+                <div>
+                    <h4 class="font-semibold mb-2">Research Questions</h4>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        <li>• How do different memory backends affect constraint satisfaction?</li>
+                        <li>• What are the failure modes of each memory approach?</li>
+                        <li>• Can structured memory bridge the gap between small and large models?</li>
+                    </ul>
+                </div>
+                <div>
+                    <h4 class="font-semibold mb-2">Expected Outcomes</h4>
+                    <ul class="text-sm text-gray-600 space-y-1">
+                        <li>• CourseBench: Reproducible benchmark</li>
+                        <li>• Empirical comparison of memory strategies</li>
+                        <li>• Evidence for structured memory importance</li>
+                        <li>• Bridge to classical planning research</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
